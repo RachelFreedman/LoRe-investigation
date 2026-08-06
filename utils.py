@@ -4,6 +4,7 @@
 # This source code is licensed under the license found in the
 # LICENSE file in the root directory of this source tree.
 
+import os
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -586,10 +587,13 @@ def run_regularized(K_list, alpha_list, V_final, train_features, test_features_s
                 W_joint, V_joint = solve_regularized_simplex(V_final, alpha, train_features, K, num_iterations= 20000, learning_rate=0.5)
             
                 # Save V_joint to file
-                filename = f"/checkpoint/ai_society/representative_llms/data/lore/community/PRISM_V_lore_K_{K}_alpha_{alpha}.pt"
+                # checkpoint dir is overridable so the pipeline can run outside
+                # the original cluster (the default path only exists there)
+                ckpt_dir = os.environ.get("LORE_CKPT_DIR", "/checkpoint/ai_society/representative_llms/data/lore/community")
+                filename = f"{ckpt_dir}/PRISM_V_lore_K_{K}_alpha_{alpha}.pt"
                 torch.save(V_joint, filename)
                 # Save W_joint to file
-                filename = f"/checkpoint/ai_society/representative_llms/data/lore/community/PRISM_W_lore_seen_{K}_{alpha}.pt"
+                filename = f"{ckpt_dir}/PRISM_W_lore_seen_{K}_{alpha}.pt"
                 torch.save(W_joint.detach().cpu(), filename)
 
             print("Train Performance")
