@@ -51,12 +51,13 @@ def generate_prism_embeddings(
         prompt = entry["prompt"]
 
         chosen = [{"content": entry["extra_info"]["chosen_utterance"], "role": "assistant"}]
-        # rejected_utterance is a list of strings; ~1% of turns have an empty
-        # list (their "rejected" text was previously just the stringified "[]")
-        rejected_list = entry["extra_info"]["rejected_utterance"]
-        rejected = [{"content": rejected_list[0], "role": "assistant"}] if rejected_list else None
         chosen_conv = prompt + chosen
-        rejected_conv = prompt + rejected if rejected is not None else None
+        # one conversation per rejected response; ~1% of turns have an empty
+        # list (their "rejected" text was previously just the stringified "[]")
+        rejected_convs = [
+            prompt + [{"content": r, "role": "assistant"}]
+            for r in entry["extra_info"]["rejected_utterance"]
+        ]
         
         # Tokenize the current dialog state
         tokenized = tokenizer.apply_chat_template(
@@ -71,9 +72,8 @@ def generate_prism_embeddings(
 
         entry["extra_info"]["chosen_conv_embedding"] = embedding
 
-        if rejected_conv is None:
-            entry["extra_info"]["rejected_conv_embedding"] = None
-        else:
+        rejected_embeddings = []
+        for rejected_conv in rejected_convs:
             # Tokenize the current dialog state
             tokenized = tokenizer.apply_chat_template(
                 rejected_conv,
@@ -83,9 +83,9 @@ def generate_prism_embeddings(
 
             with torch.no_grad():
                 output = model(tokenized)
-                embedding = output.last_hidden_state[0, -1].cpu()  # [hidden_dim]
+                rejected_embeddings.append(output.last_hidden_state[0, -1].cpu())  # [hidden_dim]
 
-            entry["extra_info"]["rejected_conv_embedding"] = embedding
+        entry["extra_info"]["rejected_conv_embeddings"] = rejected_embeddings
 
         embeddings_data.append(entry)
 

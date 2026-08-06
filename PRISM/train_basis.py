@@ -17,13 +17,13 @@ def group_embeddings_by_user(train_embeddings, test_embeddings, device):
             if extra_info.get("seen") == seen_value and extra_info.get("split") == split_name:
                 user_id = extra_info.get("user_id")
                 if user_id:
-                    # turns with an empty rejected list have no rejected embedding
-                    if extra_info["rejected_conv_embedding"] is None:
-                        continue
                     shape = torch.tensor(extra_info["chosen_conv_embedding"]).shape
                     chosen = torch.tensor(extra_info["chosen_conv_embedding"], dtype=torch.float32, device=device)
-                    rejected = torch.tensor(extra_info["rejected_conv_embedding"], dtype=torch.float32, device=device)
-                    grouped[user_id]["embeddings"].append(chosen - rejected)
+                    # one pair per rejected response (turns with an empty
+                    # rejected list contribute no pairs)
+                    for r in extra_info["rejected_conv_embeddings"]:
+                        rejected = torch.tensor(r, dtype=torch.float32, device=device)
+                        grouped[user_id]["embeddings"].append(chosen - rejected)
         # Stack and sort by user_id
         sorted_grouped = []
         count = 0
