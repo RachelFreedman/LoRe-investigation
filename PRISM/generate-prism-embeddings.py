@@ -51,7 +51,7 @@ def generate_prism_embeddings(
         prompt = entry["prompt"]
 
         chosen = [{"content": entry["extra_info"]["chosen_utterance"], "role": "assistant"}]
-        rejected = [{"content": entry["extra_info"]["rejected_utterance"], "role": "assistant"}]
+        rejected = [{"content": entry["extra_info"]["rejected_utterance"][0], "role": "assistant"}]
         chosen_conv = prompt + chosen
         rejected_conv = prompt + rejected
         
