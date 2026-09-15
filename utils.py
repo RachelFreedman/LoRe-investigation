@@ -586,10 +586,17 @@ def run_regularized(K_list, alpha_list, V_final, train_features, test_features_s
                 W_joint, V_joint = solve_regularized_simplex(V_final, alpha, train_features, K, num_iterations= 20000, learning_rate=0.5)
             
                 # Save V_joint to file
-                filename = f"/checkpoint/ai_society/representative_llms/data/lore/community/PRISM_V_lore_K_{K}_alpha_{alpha}.pt"
+                # [MODIFIED 2026-09-14, Claude for Rachel] Original path was the
+                # Meta-internal "/checkpoint/ai_society/representative_llms/data/lore/community/"
+                # which does not exist on this machine (torch.save would crash).
+                # Redirected via LORE_CKPT_DIR env var (same patch as the July 2026
+                # run in basis-investigation). No other behavior changed.
+                import os as _os
+                _ckpt_dir = _os.environ.get("LORE_CKPT_DIR", "/nas/ucb/rachel/basis-investigation/checkpoints")
+                filename = f"{_ckpt_dir}/PRISM_V_lore_K_{K}_alpha_{alpha}.pt"
                 torch.save(V_joint, filename)
                 # Save W_joint to file
-                filename = f"/checkpoint/ai_society/representative_llms/data/lore/community/PRISM_W_lore_seen_{K}_{alpha}.pt"
+                filename = f"{_ckpt_dir}/PRISM_W_lore_seen_{K}_{alpha}.pt"
                 torch.save(W_joint.detach().cpu(), filename)
 
             print("Train Performance")
